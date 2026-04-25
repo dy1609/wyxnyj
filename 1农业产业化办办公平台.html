@@ -1,0 +1,679 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>农业产业化</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
+body{height:100vh;display:flex;flex-direction:column;background:#f7f8fa;color:#222}
+.header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.search-bar{flex:1;display:flex;gap:8px}
+#searchInput{flex:1;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;outline:0}
+#searchInput:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.btn{padding:8px 12px;border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:14px}
+.btn-search{background:#3b82f6}
+.btn-clear{background:#64748b}
+.btn-add-group{background:#16a34a}
+.btn-add-note{background:#0ea5e9}
+.btn-dark{background:#475569}
+.btn-export{background:#0284c7}
+.btn-import{background:#8b5cf6}
+
+.main{flex:1;display:flex;gap:16px;padding:16px;overflow:hidden}
+
+.sidebar{width:260px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);padding:16px;display:flex;flex-direction:column;overflow-y:auto}
+.sidebar h3{font-size:16px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #f1f5f9}
+
+.group-wrap{
+  margin-bottom:6px;
+}
+.group-header{
+  display:flex;
+  align-items:center;
+  padding:10px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  user-select:none;
+}
+.group-header.active{
+  font-weight:500;
+}
+.group-arrow{
+  margin-right:8px;
+  font-size:12px;
+  transition:transform 0.2s;
+}
+.group-arrow.folded{
+  transform:rotate(-90deg);
+}
+.group-title{
+  flex:1;
+}
+.note-list{
+  padding-left:10px;
+  margin-top:4px;
+}
+.note-item{
+  padding:8px 12px;
+  border-radius:6px;
+  cursor:pointer;
+  margin-bottom:4px;
+  background:#f1f5f9;
+}
+.note-item.active{background:#ddd}
+
+.operate{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.operate .btn{padding:6px;font-size:13px}
+.btn-edit{background:#f59e0b}
+.btn-del{background:#ef4444}
+.btn-up{background:#64748b}
+.btn-down{background:#64748b}
+
+.content-wrap{flex:1;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.05);padding:24px;overflow-y:auto}
+
+.page-main-title{
+  font-size: 28px;
+  font-weight: bold;
+  text-align: left;
+  margin-bottom: 20px;
+  color: #222;
+}
+
+.content-title{font-size:20px;margin-bottom:16px}
+.content-text{font-size:15px;line-height:1.8;color:#333;white-space:pre-line}
+.highlight{background:#fef3c7;color:#92400e;padding:2px 4px;border-radius:4px}
+
+/* 链接样式 */
+.content-text a{
+  color:#3b82f6;
+  text-decoration:underline;
+  cursor:pointer;
+}
+.content-text a:hover{
+  color:#1d4ed8;
+}
+
+/* 笔记内容折叠 */
+.note-content-box{
+  position:relative;
+}
+.toggle-content{
+  position:absolute;
+  top:0;
+  right:0;
+  background:#e2e8f0;
+  border:none;
+  border-radius:6px;
+  padding:4px 8px;
+  cursor:pointer;
+  font-size:12px;
+}
+
+.note-images{
+  margin-top:16px;
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.note-images img{
+  height:100px;
+  border-radius:6px;
+  object-fit:cover;
+  border:1px solid #eee;
+}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);justify-content:center;align-items:center;z-index:10}
+.modal-box{width:520px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.modal-box h3{margin-bottom:16px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;margin-bottom:6px;font-size:14px}
+.form-group input,.form-group textarea{width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;outline:0}
+.form-group textarea{height:160px;resize:none}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.btn-cancel{background:#94a3b8}
+.btn-save{background:#16a34a}
+
+.color-selector{
+  display:flex;
+  gap:8px;
+  margin-top:6px;
+}
+.color-item{
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  cursor:pointer;
+  border:2px solid transparent;
+}
+.color-item.active{
+  border-color:#333;
+}
+
+.project-img-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:10px;
+}
+.img-preview-list{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:10px;
+}
+.img-item{
+  position:relative;
+}
+.img-item img{
+  height:70px;
+  border-radius:6px;
+  object-fit:cover;
+}
+.img-item .del-img{
+  position:absolute;
+  top:-6px;
+  right:-6px;
+  width:18px;
+  height:18px;
+  background:#ef4444;
+  color:#fff;
+  border:none;
+  border-radius:50%;
+  font-size:12px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+}
+
+body.dark{background:#111827;color:#eee}
+body.dark .header,body.dark .sidebar,body.dark .content-wrap,body.dark .modal-box{background:#1f2937;color:#eee}
+body.dark .group-header{background:#374151}
+body.dark .note-item{background:#374151}
+body.dark input,body.dark textarea{background:#374151;border-color:#4b5563;color:#eee}
+body.dark .page-main-title{color:#eee}
+body.dark .note-images img{border-color:#4b5563}
+body.dark .toggle-content{background:#4b5563;color:#eee}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="搜索关键词">
+    <button class="btn btn-search" onclick="doSearch()">搜索</button>
+    <button class="btn btn-clear" onclick="clearSearch()">清空</button>
+  </div>
+  <button class="btn btn-add-group" onclick="openAddGroup()">新增分类</button>
+  <button class="btn btn-add-note" onclick="openAddNote()">新增笔记</button>
+  <button class="btn btn-import" onclick="importData()">导入</button>
+  <button class="btn btn-export" onclick="exportData()">导出</button>
+  <button class="btn btn-dark" onclick="toggleDark()">深色模式</button>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <h3>分类列表</h3>
+    <div id="treeList"></div>
+    <div class="operate">
+      <button class="btn btn-edit" onclick="editItem()">编辑</button>
+      <button class="btn btn-del" onclick="delItem()">删除</button>
+      <button class="btn btn-up" onclick="moveUp()">上移</button>
+      <button class="btn btn-down" onclick="moveDown()">下移</button>
+    </div>
+  </div>
+
+  <div class="content-wrap">
+    <div class="page-main-title">农业产业化办公室</div>
+    <h2 class="content-title" id="title">请选择分类或笔记</h2>
+    <div class="note-content-box">
+      <button class="toggle-content" id="toggleContentBtn" onclick="toggleNoteContent()">展开内容</button>
+      <div class="content-text" id="content"></div>
+    </div>
+    <div class="note-images" id="noteImages"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="modalTitle">编辑</h3>
+    <div class="form-group">
+      <label>标题</label>
+      <input type="text" id="editTitle">
+    </div>
+
+    <div class="form-group" id="colorGroup" style="display:none;">
+      <label>分类颜色</label>
+      <div class="color-selector" id="colorSelector">
+        <div class="color-item" style="background:#f8fafc;" data-color="#f8fafc"></div>
+        <div class="color-item" style="background:#dbeafe;" data-color="#dbeafe"></div>
+        <div class="color-item" style="background:#d1fae5;" data-color="#d1fae5"></div>
+        <div class="color-item" style="background:#fef3c7;" data-color="#fef3c7"></div>
+        <div class="color-item" style="background:#fee2e2;" data-color="#fee2e2"></div>
+        <div class="color-item" style="background:#e0e7ff;" data-color="#e0e7ff"></div>
+        <div class="color-item" style="background:#fae8ff;" data-color="#fae8ff"></div>
+      </div>
+    </div>
+
+    <div class="form-group" id="contentGroup">
+      <label>内容</label>
+      <textarea id="editContent"></textarea>
+    </div>
+
+    <div class="form-group" id="projectCheckGroup">
+      <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="isProjectNote"> 项目相关（可上传图片）
+      </label>
+    </div>
+
+    <div id="projectImageArea" style="display:none;margin-top:10px">
+      <div class="project-img-row">
+        <input type="file" id="noteImageInput" accept="image/*" multiple style="flex:1">
+      </div>
+      <div class="img-preview-list" id="editImagePreview"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn btn-save" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileImport" style="display:none" accept=".json">
+
+<script>
+const STORAGE_KEY = 'browser_data'
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+  {
+    type:'group', title:'默认分类', color:'#dbeafe',
+    children:[{type:'note', title:'第一条笔记', content:'这里是笔记内容', isProject:false, images:[]}]
+  }
+]
+
+let foldStatus = JSON.parse(localStorage.getItem('foldStatus')) || {}
+let contentFolded = false
+let sel = {type:'group', index:0, child:null}
+let original = ''
+let editImages = []
+let editMode = ''
+let selectedColor = ''
+
+// 链接自动转换函数
+function urlToLink(text) {
+  if (typeof text !== 'string') return text;
+  const reg = /(https?:\/\/[^\s<>"'()]+)/g;
+  return text.replace(reg, '<a href="$1" target="_blank">$1</a>');
+}
+
+// 转义HTML（防止XSS，同时保留链接）
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// 处理内容：先转义再转链接
+function processContent(text) {
+  return urlToLink(escapeHtml(text));
+}
+
+function render(){
+  const tree = document.getElementById('treeList')
+  tree.innerHTML = ''
+  data.forEach((g,i)=>{
+    const isFolded = foldStatus[i] === true
+    const groupWrap = document.createElement('div')
+    groupWrap.className = 'group-wrap'
+    
+    const header = document.createElement('div')
+    header.className = 'group-header '+(sel.type==='group'&&sel.index===i?'active':'')
+    header.style.background = g.color || '#f8fafc'
+    
+    const arrow = document.createElement('span')
+    arrow.className = 'group-arrow ' + (isFolded ? 'folded' : '')
+    arrow.innerText = '▶'
+    
+    const title = document.createElement('span')
+    title.className = 'group-title'
+    title.innerText = g.title
+    
+    header.appendChild(arrow)
+    header.appendChild(title)
+    
+    header.addEventListener('click', (e) => {
+      sel = { type:'group', index:i, child:null }
+      foldStatus[i] = !foldStatus[i]
+      localStorage.setItem('foldStatus', JSON.stringify(foldStatus))
+      render()
+    })
+    
+    const noteList = document.createElement('div')
+    noteList.className = 'note-list'
+    if(isFolded) noteList.style.display = 'none'
+    
+    g.children.forEach((n,j)=>{
+      const ni = document.createElement('div')
+      ni.className = 'note-item '+(sel.type==='note'&&sel.index===i&&sel.child===j?'active':'')
+      ni.innerText = n.title + (n.isProject ? ' 🏷️' : '')
+      ni.onclick = e=>{
+        e.stopPropagation()
+        sel={type:'note',index:i,child:j}
+        contentFolded = false
+        show()
+      }
+      noteList.appendChild(ni)
+    })
+    
+    groupWrap.appendChild(header)
+    groupWrap.appendChild(noteList)
+    tree.appendChild(groupWrap)
+  })
+  show()
+  updateContentToggleBtn()
+}
+
+function show(){
+  const t = document.getElementById('title')
+  const c = document.getElementById('content')
+  const imgWrap = document.getElementById('noteImages')
+  imgWrap.innerHTML = ''
+
+  if(sel.type==='group'){
+    const g = data[sel.index]
+    t.innerText = g.title
+    let txt = `【分类：${g.title}】\n共 ${g.children.length} 条笔记\n`
+    g.children.forEach((it,i)=>{ txt+=(i+1)+'. '+it.title+(it.isProject?' 🏷️':'')+'\n' })
+    original = txt
+    c.innerHTML = processContent(original)
+    c.style.display = 'block'
+  }else{
+    const note = data[sel.index].children[sel.child]
+    t.innerText = note.title
+    original = note.content
+    c.innerHTML = processContent(original)
+    c.style.display = contentFolded ? 'none' : 'block'
+
+    if(note.images && note.images.length>0){
+      note.images.forEach(src=>{
+        const img = document.createElement('img')
+        img.src = src
+        imgWrap.appendChild(img)
+      })
+    }
+  }
+}
+
+function toggleNoteContent(){
+  contentFolded = !contentFolded
+  document.getElementById('content').style.display = contentFolded ? 'none' : 'block'
+  updateContentToggleBtn()
+}
+function updateContentToggleBtn(){
+  const btn = document.getElementById('toggleContentBtn')
+  btn.innerText = contentFolded ? '展开内容' : '收起内容'
+  btn.style.display = sel.type === 'note' ? 'inline-block' : 'none'
+}
+
+function doSearch(){
+  const kw = document.getElementById('searchInput').value.trim()
+  const el = document.getElementById('content')
+  if(!kw){el.innerHTML=processContent(original);return}
+  const reg = new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g')
+  let h = processContent(original).replace(reg,m=>`<span class="highlight">${m}</span>`)
+  el.innerHTML = h
+}
+function clearSearch(){
+  document.getElementById('searchInput').value=''
+  document.getElementById('content').innerHTML=processContent(original)
+  document.getElementById('noteImages').innerHTML=''
+}
+
+function openAddGroup(){
+  editMode='addGroup'
+  document.getElementById('modalTitle').innerText='新增分类'
+  document.getElementById('editTitle').value=''
+  document.getElementById('contentGroup').style.display='none'
+  document.getElementById('projectCheckGroup').style.display='none'
+  document.getElementById('projectImageArea').style.display='none'
+  document.getElementById('colorGroup').style.display='block'
+  initColorSelector('#f8fafc')
+  document.getElementById('modal').style.display='flex'
+}
+
+function openAddNote(){
+  editMode='addNote'
+  editImages = []
+  document.getElementById('modalTitle').innerText='新增笔记'
+  document.getElementById('editTitle').value=''
+  document.getElementById('editContent').value=''
+  document.getElementById('isProjectNote').checked = false
+  document.getElementById('contentGroup').style.display='block'
+  document.getElementById('projectCheckGroup').style.display='block'
+  document.getElementById('projectImageArea').style.display='none'
+  document.getElementById('colorGroup').style.display='none'
+  document.getElementById('editImagePreview').innerHTML = ''
+  document.getElementById('modal').style.display='flex'
+}
+
+function editItem(){
+  if(sel.type==='group'){
+    editMode='editGroup'
+    const g = data[sel.index]
+    document.getElementById('modalTitle').innerText='编辑分类'
+    document.getElementById('editTitle').value = g.title
+    document.getElementById('contentGroup').style.display='none'
+    document.getElementById('projectCheckGroup').style.display='none'
+    document.getElementById('projectImageArea').style.display='none'
+    document.getElementById('colorGroup').style.display='block'
+    initColorSelector(g.color || '#f8fafc')
+  }else{
+    editMode='editNote'
+    const note = data[sel.index].children[sel.child]
+    document.getElementById('modalTitle').innerText='编辑笔记'
+    document.getElementById('editTitle').value=note.title
+    document.getElementById('editContent').value=note.content
+    document.getElementById('isProjectNote').checked = note.isProject || false
+    editImages = [...(note.images || [])]
+    refreshEditImagePreview()
+    document.getElementById('contentGroup').style.display='block'
+    document.getElementById('projectCheckGroup').style.display='block'
+    document.getElementById('projectImageArea').style.display = note.isProject ? 'block' : 'none'
+    document.getElementById('colorGroup').style.display='none'
+  }
+  document.getElementById('modal').style.display='flex'
+}
+
+function initColorSelector(color){
+  selectedColor = color
+  const items = document.querySelectorAll('.color-item')
+  items.forEach(el=>{
+    el.classList.remove('active')
+    if(el.dataset.color === color) el.classList.add('active')
+    el.onclick = ()=>{
+      items.forEach(i=>i.classList.remove('active'))
+      el.classList.add('active')
+      selectedColor = el.dataset.color
+    }
+  })
+}
+
+document.getElementById('isProjectNote').addEventListener('change', function(){
+  document.getElementById('projectImageArea').style.display = this.checked ? 'block' : 'none'
+})
+
+document.getElementById('noteImageInput').addEventListener('change', async function(e){
+  const files = Array.from(e.target.files)
+  for(const f of files){
+    const base64 = await fileToBase64(f)
+    editImages.push(base64)
+  }
+  refreshEditImagePreview()
+  this.value = ''
+})
+
+function refreshEditImagePreview(){
+  const wrap = document.getElementById('editImagePreview')
+  wrap.innerHTML = ''
+  editImages.forEach((src, idx)=>{
+    const item = document.createElement('div')
+    item.className = 'img-item'
+    item.innerHTML = `
+      <img src="${src}">
+      <button class="del-img" onclick="removeEditImage(${idx})">×</button>
+    `
+    wrap.appendChild(item)
+  })
+}
+
+function removeEditImage(index){
+  editImages.splice(index, 1)
+  refreshEditImagePreview()
+}
+
+function fileToBase64(file){
+  return new Promise(resolve=>{
+    const r = new FileReader()
+    r.onload = ()=>resolve(r.result)
+    r.readAsDataURL(file)
+  })
+}
+
+function closeModal(){
+  document.getElementById('modal').style.display='none'
+}
+
+function saveEdit(){
+  const title = document.getElementById('editTitle').value.trim()
+  const content = document.getElementById('editContent').value.trim()
+  if(!title){alert('请输入标题');return}
+
+  const isProject = document.getElementById('isProjectNote').checked
+
+  switch(editMode){
+    case 'addGroup':
+      data.push({type:'group',title,color:selectedColor,children:[]})
+      break
+    case 'addNote':
+      if(!content){alert('请输入内容');return}
+      data[sel.index].children.push({
+        type:'note',title,content,isProject,images:[...editImages]
+      })
+      break
+    case 'editGroup':
+      data[sel.index].title = title
+      data[sel.index].color = selectedColor
+      break
+    case 'editNote':
+      data[sel.index].children[sel.child] = {
+        type:'note',title,content,isProject,images:[...editImages]
+      }
+      break
+  }
+  save()
+  closeModal()
+  render()
+}
+
+function delItem(){
+  if(sel.type==='group'){
+    if(data.length<=1){alert('至少保留一个分类');return}
+    if(!confirm('删除该分类及其所有笔记？'))return
+    data.splice(sel.index,1)
+    sel={type:'group',index:0,child:null}
+  }else{
+    if(!confirm('删除此笔记？'))return
+    data[sel.index].children.splice(sel.child,1)
+    sel.child = null
+  }
+  save()
+  render()
+}
+
+function moveUp(){
+  const i = sel.index
+  if(i<=0)return
+  [data[i],data[i-1]]=[data[i-1],data[i]]
+  sel.index = i-1
+  save()
+  render()
+}
+function moveDown(){
+  const i = sel.index
+  if(i>=data.length-1)return
+  [data[i],data[i+1]]=[data[i+1],data[i]]
+  sel.index = i+1
+  save()
+  render()
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(data))
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
+  const a = document.createElement('a')
+  a.href=URL.createObjectURL(blob)
+  a.download='数据备份_'+Date.now()+'.json'
+  a.click()
+}
+function importData(){
+  document.getElementById('fileImport').onchange=e=>{
+    const f=e.target.files[0]
+    if(!f)return
+    const r=new FileReader()
+    r.onload=e=>{
+      try{
+        const j=JSON.parse(e.target.result)
+        if(Array.isArray(j)){data=j;save();render();alert('导入成功')}
+      }catch(e){alert('格式错误')}
+    }
+    r.readAsText(f)
+  }
+  document.getElementById('fileImport').click()
+}
+
+function toggleDark(){
+  document.body.classList.toggle('dark')
+}
+
+document.getElementById('searchInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter')doSearch()
+})
+
+render()
+</script>
+</body>
+</html>
+<!-- 这是一个伪装成按钮的链接 -->
+<a href="文件搜索.html" target="_blank" class="top-right-btn">🔍 搜索器</a >
+
+<!-- 下面是配套的样式代码，用来把按钮固定在右上角 -->
+<style>
+    .top-right-btn {
+        position: fixed;       /* 固定定位，让按钮不随滚动条移动 */
+        top: 20px;             /* 距离顶部 20像素 */
+        right: 20px;           /* 距离右侧 20像素 */
+        z-index: 9999;         /* 确保层级最高，不会被其他内容遮挡 */
+        
+        /* 下面是按钮的美化样式 */
+        background-color: #007BFF; /* 按钮背景色：蓝色 */
+        color: white;              /* 文字颜色：白色 */
+        padding: 10px 20px;        /* 内边距，让按钮大一点 */
+        text-decoration: none;     /* 去掉链接的下划线 */
+        border-radius: 5px;        /* 圆角 */
+        font-family: sans-serif;   /* 字体 */
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* 加点阴影更有立体感 */
+    }
+
+    /* 鼠标放上去时的效果 */
+    .top-right-btn:hover {
+        background-color: #0056b3; /* 颜色变深 */
+        cursor: pointer;           /* 鼠标变成小手 */
+    }
+</style>
